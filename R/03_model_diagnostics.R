@@ -164,13 +164,21 @@ publish_plot(residual_plot, "assets/residual-diagnostics.svg", "Residual diagnos
              "Conditional residuals against fitted values with a loess trend; synthetic model diagnostics.")
 effects <- read_csv("outputs/fixed_effects.csv", show_col_types = FALSE)
 variances <- read_csv("outputs/variance_components.csv", show_col_types = FALSE)
+comparison <- read_csv("outputs/model_comparison.csv", show_col_types = FALSE)
+interaction_row <- filter(comparison, model == "growth_model")
 write_research_report(c("# Executed multilevel outcomes report", "",
   "## Question and design", "",
   "How does the program-associated trajectory differ across three waves when people are nested in organizations? The synthetic model contains organization random intercepts/slopes and person random intercepts.", "",
   "## Adjusted trajectories", "", "![Adjusted trajectories](../assets/adjusted-trajectories.svg)", "",
   "Means average the linear fixed-effects model over pooled covariates. Intervals use the mixed-model fixed-effect covariance; they are pointwise Wald intervals, not individual prediction intervals or simultaneous bands.", "",
   "## Fixed effects", "", md_table(effects), "", "## Variance decomposition (null model)", "", md_table(variances), "",
+  "## Does the interaction improve fit?", "",
+  "All three models use maximum likelihood on the same observations. Each change is relative to the preceding row; negative changes in AIC favor the larger model.", "",
+  md_table(select(comparison, change, parameters, deviance, AIC, delta_AIC)), "",
+  "The middle model allows organization-specific time slopes and their covariance with the intercept. A zero slope variance lies on the boundary and leaves the correlation undefined, so no ordinary chi-square p-value is reported for that step.", "",
+  sprintf("Holding those random effects fixed, adding time by program improved fit (likelihood-ratio chi-square = %.2f, df = %d, p = %.3g). This tests the difference in average change per wave, not whether slopes vary across organizations.", interaction_row$chi_square, interaction_row$df, interaction_row$p_value), "",
+  "[Full model comparison](model_comparison.csv)", "",
   "## Conditional organization effects", "", "![Organization effects](../assets/organization-effects.svg)", "",
   "## Diagnostics and limits", "", "![Residual diagnostic](../assets/residual-diagnostics.svg)", "",
-  "The model is checked for convergence, singularity, finite uncertainty, and recovery of the known 1.55-point program-by-wave interaction. The stored conditional-versus-growth comparison changes both fixed and random structure: its likelihood-ratio p-value is exploratory, not an isolated test of the interaction or a boundary-corrected random-slope test.", "",
+  "The model is checked for convergence, singularity, finite uncertainty, and recovery of the known 1.55-point program-by-wave interaction.", "",
   "These synthetic results are not a causal program evaluation. Conditional random-effect intervals hold estimated variance parameters fixed and should not be read as definitive rankings."))
