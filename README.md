@@ -24,8 +24,9 @@ Ordinary regression would treat repeated observations and people from the same o
 
 1. An unconditional random-intercept model partitions variance across organizations, people, and observations.
 2. A conditional model adds time, program status, baseline score, socioeconomic status, and multilingual status.
-3. The final model adds the time-by-program interaction and a random time slope at the organization level.
-4. Residual, fitted-value, and random-effect diagnostics are produced before interpretation.
+3. Allow the time slope to vary by organization and covary with its intercept. Compare AIC, not an ordinary chi-square test of a variance on the boundary.
+4. Holding that random-effects structure fixed, add the time-by-program interaction. The [maximum-likelihood comparison](outputs/report.md#does-the-interaction-improve-fit) tests just that one coefficient.
+5. Review residual, fitted-value, and random-effect diagnostics before interpretation.
 
 ## Repository structure
 
@@ -54,7 +55,10 @@ source("scripts/restore_environment.R")
 source("R/01_generate_nested_data.R")
 source("R/02_fit_multilevel_models.R")
 source("R/03_model_diagnostics.R")
+source("tests/test_analysis.R")
 ~~~
+
+With Quarto and the R packages `knitr` and `rmarkdown` installed, run `quarto render analysis/multilevel_outcomes.qmd` from the repository root. The project runs all chunks from that root; CI checks the HTML render in addition to the R tests.
 
 A companion Stata do-file fits the equivalent mixed-effects specification and produces marginal predictions. GitHub Actions validates the R implementation because Stata requires a commercial license.
 

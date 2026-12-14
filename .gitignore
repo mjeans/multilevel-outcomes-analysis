@@ -6,6 +6,8 @@ outputs/*.csv
 outputs/*.png
 outputs/*.rds
 analysis/*.html
+analysis/*_files/
+.quarto/
 .r-library/
 renv/library/
 renv/staging/

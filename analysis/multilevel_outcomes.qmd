@@ -17,38 +17,50 @@ This report demonstrates a three-level outcome analysis in which repeated measur
 
 ## Reproduce the workflow
 
-~~~{r}
+```{r}
 #| label: run-analysis
-source("../R/01_generate_nested_data.R")
-source("../R/02_fit_multilevel_models.R")
-source("../R/03_model_diagnostics.R")
-~~~
+source("R/01_generate_nested_data.R")
+source("R/02_fit_multilevel_models.R")
+source("R/03_model_diagnostics.R")
+```
 
 ## Variance decomposition
 
-~~~{r}
+```{r}
 #| label: variance-components
 variance <- readr::read_csv(
-  "../outputs/variance_components.csv",
+  "outputs/variance_components.csv",
   show_col_types = FALSE
 )
 knitr::kable(variance, digits = 3)
-~~~
+```
 
 The unconditional model separates organization, person, and observation-level variance. This establishes whether clustering is practically important before the conditional model is interpreted.
 
 ## Fixed effects
 
-~~~{r}
+```{r}
 #| label: fixed-effects
 fixed <- readr::read_csv(
-  "../outputs/fixed_effects.csv",
+  "outputs/fixed_effects.csv",
   show_col_types = FALSE
 )
 knitr::kable(fixed, digits = 3)
-~~~
+```
 
 The time-by-program coefficient represents the additional average change per wave in program organizations relative to comparison organizations, conditional on the model covariates and random-effects structure.
+
+## Which term changed?
+
+```{r}
+#| label: nested-comparisons
+comparison <- readr::read_csv("outputs/model_comparison.csv", show_col_types = FALSE)
+display <- dplyr::select(comparison, change, parameters, deviance, delta_AIC, chi_square, df, p_value)
+display$p_value <- ifelse(is.na(display$p_value), "Not tested", sprintf("%.3g", display$p_value))
+knitr::kable(display, digits = 3)
+```
+
+The second row adds organization-specific slopes and their covariance with intercepts. AIC describes the change in fit; testing a zero variance with an ordinary chi-square reference is not justified. The last row holds the random effects fixed and tests the single time-by-program interaction by maximum likelihood.
 
 ## Diagnostic checks
 

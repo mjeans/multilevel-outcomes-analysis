@@ -51,6 +51,10 @@ growth_model <- lmer(
   )
 )
 
+# A bridge model isolates the fixed interaction: the random effects and
+# likelihood method are identical to the final model.
+slope_model <- update(growth_model, . ~ . - time:program)
+
 fixed_effects <- tidy(
   growth_model,
   effects = "fixed",
@@ -79,28 +83,38 @@ variance_components <- variance_raw |>
   ) |>
   mutate(across(c(variance, share_of_total), ~ round(.x, 3)))
 
-comparison_raw <- anova(conditional_model, growth_model)
-model_comparison <- tibble(
-  model = rownames(comparison_raw),
-  parameters = comparison_raw$npar,
-  AIC = comparison_raw$AIC,
-  BIC = comparison_raw$BIC,
-  log_likelihood = comparison_raw$logLik,
-  deviance = comparison_raw$deviance,
-  chi_square = comparison_raw$Chisq,
-  df = comparison_raw$Df,
-  p_value = comparison_raw[["Pr(>Chisq)"]]
-) |>
-  mutate(across(where(is.numeric), ~ round(.x, 3)))
+# Keep full precision in the CSV. Derive deviance directly: the printed
+# column name in anova.merMod has varied across lme4 versions.
+models <- list(conditional_model = conditional_model,
+               slope_model = slope_model, growth_model = growth_model)
+stopifnot(all(vapply(models, function(fit) {
+  !isREML(fit) && nobs(fit) == nrow(outcomes) &&
+    is.null(fit@optinfo$conv$lme4$messages) && !isSingular(fit)
+}, logical(1))))
+model_comparison <- bind_rows(lapply(names(models), function(name) {
+  fit <- models[[name]]
+  ll <- logLik(fit)
+  tibble(model = name, parameters = attr(ll, "df"), AIC = AIC(fit),
+         BIC = BIC(fit), log_likelihood = as.numeric(ll),
+         deviance = -2 * as.numeric(ll))
+}))
+
+# Slope variance is on the boundary under the null, and its correlation
+# is then unidentified. Report changes in fit, not a naive chi-square test.
+interaction_test <- anova(slope_model, growth_model, refit = FALSE)
+model_comparison <- model_comparison |>
+  mutate(
+    change = c("Reference", "Random time slope and covariance", "Time by program"),
+    delta_AIC = AIC - lag(AIC),
+    chi_square = c(NA, NA, interaction_test$Chisq[2]),
+    df = c(NA, NA, interaction_test$Df[2]),
+    p_value = c(NA, NA, interaction_test[["Pr(>Chisq)"]][2])
+  )
 
 write_csv(fixed_effects, "outputs/fixed_effects.csv")
 write_csv(variance_components, "outputs/variance_components.csv")
 write_csv(model_comparison, "outputs/model_comparison.csv")
 saveRDS(growth_model, "outputs/growth_model.rds")
-
-if (isSingular(growth_model, tol = 1e-4)) {
-  warning("The random-effects structure is singular; simplify before inference.")
-}
 
 print(fixed_effects)
 print(variance_components)

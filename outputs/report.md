@@ -30,6 +30,22 @@ Means average the linear fixed-effects model over pooled covariates. Intervals u
 | Organization | 15.072 | 0.168 |
 | Observation | 31.683 | 0.354 |
 
+## Does the interaction improve fit?
+
+All three models use maximum likelihood on the same observations. Each change is relative to the preceding row; negative changes in AIC favor the larger model.
+
+| change | parameters | deviance | AIC | delta_AIC |
+| --- | --- | --- | --- | --- |
+| Reference | 9 | 76750.32 | 76768.32 | Not reported |
+| Random time slope and covariance | 11 | 76547.85 | 76569.85 | -198.472 |
+| Time by program | 12 | 76486.22 | 76510.22 | -59.632 |
+
+The middle model allows organization-specific time slopes and their covariance with the intercept. A zero slope variance lies on the boundary and leaves the correlation undefined, so no ordinary chi-square p-value is reported for that step.
+
+Holding those random effects fixed, adding time by program improved fit (likelihood-ratio chi-square = 61.63, df = 1, p = 4.14e-15). This tests the difference in average change per wave, not whether slopes vary across organizations.
+
+[Full model comparison](model_comparison.csv)
+
 ## Conditional organization effects
 
 ![Organization effects](../assets/organization-effects.svg)
@@ -38,7 +54,7 @@ Means average the linear fixed-effects model over pooled covariates. Intervals u
 
 ![Residual diagnostic](../assets/residual-diagnostics.svg)
 
-The model is checked for convergence, singularity, finite uncertainty, and recovery of the known 1.55-point program-by-wave interaction. The stored conditional-versus-growth comparison changes both fixed and random structure: its likelihood-ratio p-value is exploratory, not an isolated test of the interaction or a boundary-corrected random-slope test.
+The model is checked for convergence, singularity, finite uncertainty, and recovery of the known 1.55-point program-by-wave interaction.
 
 These synthetic results are not a causal program evaluation. Conditional random-effect intervals hold estimated variance parameters fixed and should not be read as definitive rankings.
 
